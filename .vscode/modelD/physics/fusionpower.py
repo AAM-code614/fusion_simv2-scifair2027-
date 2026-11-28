@@ -82,3 +82,18 @@ def calc_total_fusion_power(dataF: datamodels.FusionParameters, dataV: datamodel
     radial_power_density = calc_radial_fusion_power_density(dataF)
     total_fusion_power = plasmaprofiles.volume_avg(radial_power_density, plasmaprofiles.rho) * calc_plasma_volume(dataV)
     return total_fusion_power
+
+
+def calc_neutron_power(dataF: datamodels.FusionParameters, dataV: datamodels.PlasmaGeometry) -> float:
+    neutron_power = calc_total_fusion_power(dataF, dataV) * (14.1/17.6)
+    return neutron_power
+
+def calc_alpha_power(dataF: datamodels.FusionParameters, dataV: datamodels.PlasmaGeometry) -> float:
+    alpha_power = calc_total_fusion_power(dataF, dataV) * (3.5/17.6)
+    return alpha_power
+
+def alpha_heating_power(dataF: datamodels.FusionParameters, dataV: datamodels.PlasmaGeometry) -> float:
+    deposition_fraction = 1.0
+    alpha_heating_power = calc_alpha_power(dataF, dataV) * deposition_fraction
+    return alpha_heating_power
+

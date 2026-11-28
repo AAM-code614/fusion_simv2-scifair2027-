@@ -4,7 +4,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from data import datamodels, plasmaprofiles
-from physics import plasmageometry, fusionpower, confinement
+from physics import plasmageometry, fusionpower, confinement, radiation
 import numpy as np
 import matplotlib.pyplot as plt
 
@@ -47,14 +47,17 @@ confinement_params = datamodels.ConfinementParameters(
     mean_ion_mass=2.5
 )
 
-electron_density_19 = confinement.calc_line_electron_density(fusion_params) / 1e19
-print(f"Electron Density (10^19 m^-3): {electron_density_19:.5f}")
+effective_charge = radiation.calc_effective_charge(fusion_params)
 
-greenwald_fraction = confinement.calc_greenwald_fraction(fusion_params, magnetic_field_params, plasma_geom)
-print(f"Greenwald Fraction: {greenwald_fraction:.5f}")
+print(f"Central Zeff: {effective_charge[0]:.5f}")
 
-confinement_time = confinement.calc_confinement_time(fusion_params, plasma_geom, magnetic_field_params, confinement_params)
-print(confinement_time)
+print(f"Volume-Averaged Zeff: "
+      f"{plasmaprofiles.volume_avg(effective_charge, plasmaprofiles.rho):.5f}")
 
+bremsstrahlung_power = radiation.calc_total_bremsstrahlung(
+    fusion_params, plasma_geom
+)
+
+print(f"Bremsstrahlung Power: {bremsstrahlung_power / 1e6:.5f} MW")
 
 
