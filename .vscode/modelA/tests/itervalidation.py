@@ -1,0 +1,43 @@
+from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from data import datamodels
+from physics import plasmageometry, fusionpower
+
+
+plasma_geom = datamodels.PlasmaGeometry(
+    major_radius=6.2,
+    minor_radius=2.0,
+    elongation=1.7,
+    triangularity=0.45
+)
+fusion_params = datamodels.FusionParameters(
+    ion_density=1e20,
+    plasma_temperature=15,
+    energy_per_reaction=17.6
+)
+
+magnetic_field_params = datamodels.MagneticFieldParameters(
+    magnetic_field_strength=5.3,
+    plasma_current=15.0,
+    safety_factor=3.0
+)
+
+plasma_volume = plasmageometry.calc_plasma_volume(plasma_geom)
+
+print(f"Plasma Volume: {plasma_volume:.2f} cubic meters")
+
+fusion_power = fusionpower.calc_fusion_power(fusion_params, plasma_geom)
+fusion_power_GW = fusion_power / 1e9
+print(f"Fusion Power: {fusion_power:.2f} Watts")
+print(f"Fusion Power: {fusion_power_GW:.2f} GW")
+plasma_pressure = plasmageometry.calc_plasma_pressure(fusion_params)
+print(f"Plasma Pressure: {plasma_pressure:.2e} Pascals")
+stored_energy = plasmageometry.calc_stored_energy(fusion_params, plasma_geom)
+print(f"Stored Energy: {stored_energy:.2e} Joules")
+beta = plasmageometry.calc_beta(fusion_params, magnetic_field_params)
+print(f"Beta: {beta:.5f}")
+norm_beta = plasmageometry.calc_norm_beta(fusion_params, magnetic_field_params, plasma_geom)
+print(f"Normalized Beta: {norm_beta:.5f}")
