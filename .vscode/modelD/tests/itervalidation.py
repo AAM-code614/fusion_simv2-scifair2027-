@@ -4,7 +4,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from data import datamodels, plasmaprofiles
-from physics import plasmageometry, fusionpower
+from physics import plasmageometry, fusionpower, confinement
 import numpy as np
 import matplotlib.pyplot as plt
 
@@ -14,7 +14,7 @@ plasma_geom = datamodels.PlasmaGeometry(
     elongation=1.7,
     triangularity=0.45
 )
-fusion_params = datamodels.FusionParameters(
+fusion_params_vol_avg = datamodels.FusionParameters(
     deuterium_density = plasmaprofiles.volume_avg(plasmaprofiles.profiles["n_D_m3"].to_numpy(), plasmaprofiles.rho),
     tritium_density = plasmaprofiles.volume_avg(plasmaprofiles.profiles["n_T_m3"].to_numpy(), plasmaprofiles.rho),
     helium_density = plasmaprofiles.volume_avg(plasmaprofiles.profiles["n_He_m3"].to_numpy(), plasmaprofiles.rho),
@@ -25,28 +25,36 @@ fusion_params = datamodels.FusionParameters(
     energy_per_reaction=17.6
 )
 
+fusion_params = datamodels.FusionParameters(
+    deuterium_density = plasmaprofiles.profiles["n_D_m3"].to_numpy(),
+    tritium_density = plasmaprofiles.profiles["n_T_m3"].to_numpy(),
+    helium_density = plasmaprofiles.profiles["n_He_m3"].to_numpy(),
+    neon_density = plasmaprofiles.profiles["n_Ne_m3"].to_numpy(),
+    tungsten_density = plasmaprofiles.profiles["n_W_m3"].to_numpy(),
+    ion_temperature=plasmaprofiles.profiles["T_i_keV"].to_numpy(),
+    electron_temperature=plasmaprofiles.profiles["T_e_keV"].to_numpy(),
+    energy_per_reaction=17.6
+)
+
 magnetic_field_params = datamodels.MagneticFieldParameters(
     magnetic_field_strength=5.3,
     plasma_current=15.0,
     safety_factor=3.0
 )
 
-plasma_volume = plasmageometry.calc_plasma_volume(plasma_geom)
-print(f"Plasma Volume: {plasma_volume:.2f} cubic meters")
+confinement_params = datamodels.ConfinementParameters(
+    confinement_enhancement_factor=1.0,
+    mean_ion_mass=2.5
+)
 
-fusion_power = fusionpower.calc_total_fusion_power(fusion_params, plasma_geom)
-fusion_power_MW = fusion_power / 1e6
-print(f"Fusion Power: {fusion_power:.2f} Watts")
-print(f"Fusion Power: {fusion_power_MW:.2f} MW")
+electron_density_19 = confinement.calc_line_electron_density(fusion_params) / 1e19
+print(f"Electron Density (10^19 m^-3): {electron_density_19:.5f}")
 
-plasma_pressure = plasmageometry.calc_vol_avg_plasma_pressure(fusion_params)
-print(f"Volume-Averaged Plasma Pressure: {plasma_pressure:.2f} Pa")
+greenwald_fraction = confinement.calc_greenwald_fraction(fusion_params, magnetic_field_params, plasma_geom)
+print(f"Greenwald Fraction: {greenwald_fraction:.5f}")
 
-stored_energy = plasmageometry.calc_stored_energy(fusion_params, plasma_geom)
-print(f"Stored Energy: {stored_energy:.2e} Joules")
+confinement_time = confinement.calc_confinement_time(fusion_params, plasma_geom, magnetic_field_params, confinement_params)
+print(confinement_time)
 
-beta = plasmageometry.calc_beta(fusion_params, magnetic_field_params)
-print(f"Beta: {beta:.5f}")
 
-norm_beta = plasmageometry.calc_norm_beta(fusion_params, magnetic_field_params, plasma_geom)
-print(f"Normalized Beta: {norm_beta:.5f}")
+

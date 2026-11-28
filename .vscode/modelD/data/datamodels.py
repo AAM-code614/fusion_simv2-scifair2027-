@@ -24,3 +24,10 @@ class MagneticFieldParameters:
     plasma_current: float            #I_p, Mega-Amperes
     safety_factor: float             #q, dimensionless
 
+
+@dataclass (frozen=True)
+class ConfinementParameters:
+    confinement_enhancement_factor: float  #H, dimensionless
+    mean_ion_mass: float  #m_i, atomic mass units
+    
+

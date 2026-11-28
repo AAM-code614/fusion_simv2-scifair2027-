@@ -20,3 +20,15 @@ def volume_avg(variable, rho):
     """
     return simpson(2 * rho * variable, rho)
 
+def line_avg(variable, rho):
+    """
+    Calculate the line average of a variable over the plasma volume.
+
+    Parameters:
+    variable (array-like): The variable to be averaged.
+    rho (array-like): The normalized radial coordinate.
+
+    Returns:
+    float: The line-averaged value of the variable.
+    """
+    return simpson(variable, rho)
