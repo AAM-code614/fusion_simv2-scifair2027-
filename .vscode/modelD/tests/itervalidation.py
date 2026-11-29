@@ -4,7 +4,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from data import datamodels, plasmaprofiles
-from physics import plasmageometry, fusionpower, confinement, radiation
+from physics import plasmageometry, fusionpower, confinement, radiation, stability, neutronics, engineering
 import numpy as np
 import matplotlib.pyplot as plt
 
@@ -47,16 +47,14 @@ confinement_params = datamodels.ConfinementParameters(
     mean_ion_mass=2.5
 )
 
-fusion_power = fusionpower.calc_total_fusion_power(fusion_params, plasma_geom)
-print(fusion_power)
-heat_loss = confinement.calc_plasma_loss_power(fusion_params, plasma_geom, magnetic_field_params, confinement_params)
-print(heat_loss)
-external_power_MW = fusionpower.external_heating_power(fusion_params,plasma_geom,magnetic_field_params,confinement_params)/1e6
-print(external_power_MW)
-fusion_gain = fusionpower.calc_fusion_gain(fusion_params, plasma_geom, magnetic_field_params, confinement_params)
-print(fusion_gain)
-ignition_margin = fusionpower.ignition_margin(fusion_params,plasma_geom,magnetic_field_params,confinement_params)
-print(ignition_margin)
-
-
+thermal_power = engineering.calc_thermal_power(datamodels.EngineeringParams, fusion_params, plasma_geom, magnetic_field_params, confinement_params)
+print(thermal_power/1e6)
+gross_electrical_power = engineering.calc_gross_electric_power(datamodels.EngineeringParams, fusion_params, plasma_geom, magnetic_field_params, confinement_params)
+print(gross_electrical_power/1e6)
+recirculating_power = engineering.calc_recirculating_power(datamodels.EngineeringParams, fusion_params, plasma_geom, magnetic_field_params, confinement_params)
+print(recirculating_power/1e6)
+net_electrical_power = engineering.calc_net_electric_power(datamodels.EngineeringParams, fusion_params, plasma_geom, magnetic_field_params, confinement_params)
+print(net_electrical_power/1e6)
+fusion_to_electric_efficiency = engineering.calc_fusion_to_electric_efficiency(datamodels.EngineeringParams, fusion_params, plasma_geom, magnetic_field_params, confinement_params)
+print(fusion_to_electric_efficiency)
 

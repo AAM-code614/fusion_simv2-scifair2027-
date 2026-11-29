@@ -29,5 +29,15 @@ class MagneticFieldParameters:
 class ConfinementParameters:
     confinement_enhancement_factor: float  #H, dimensionless
     mean_ion_mass: float  #m_i, atomic mass units
+
+
+@dataclass (frozen = True)
+class EngineeringParams:
+    effective_neutron_multiplier: float = 1.15
+    surface_heat_recovery: float = 0.85
+    thermal_efficiency: float = 0.36
+    heating_efficiency: float = 0.40
+    plant_consumption_fraction: float = 0.15
+
     
 

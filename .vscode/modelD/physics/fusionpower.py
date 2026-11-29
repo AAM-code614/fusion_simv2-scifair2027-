@@ -98,7 +98,7 @@ def alpha_heating_power(dataF: datamodels.FusionParameters, dataV: datamodels.Pl
     alpha_heating_power = calc_alpha_power(dataF, dataV) * deposition_fraction
     return alpha_heating_power
 
-def external_heating_power(dataF: datamodels.FusionParameters, dataG: datamodels.PlasmaGeometry, dataM: datamodels.MagneticFieldParameters, dataC: datamodels.ConfinementParameters) -> float:
+def external_heating_power(dataF: datamodels.FusionParameters, dataG: datamodels.PlasmaGeometry, dataM: datamodels.MagneticFieldParameters, dataC: datamodels.ConfinementParameters) -> float: #WATTS
     ext_heating_power = (confinement.calc_plasma_loss_power(dataF, dataG, dataM, dataC)*1e6) - alpha_heating_power(dataF, dataG)
     return ext_heating_power
 

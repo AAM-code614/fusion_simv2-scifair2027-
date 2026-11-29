@@ -19,6 +19,18 @@ def calc_plasma_volume(data: datamodels.PlasmaGeometry) -> float:
     *data.minor_radius**2 
     *data.elongation)
 
+def calc_plasma_perimeter(dataG: datamodels.PlasmaGeometry) -> float:
+    h = (((dataG.minor_radius - (dataG.minor_radius*dataG.elongation))/(dataG.minor_radius + (dataG.minor_radius*dataG.elongation))) ** 2)
+    perimeter = (math.pi) * (dataG.minor_radius + (dataG.minor_radius*dataG.elongation)) * (1 + (3*h)/(10+math.sqrt(4-3*h)))
+    return perimeter
+
+def calc_plasma_surface_area(dataG: datamodels.PlasmaGeometry) -> float:
+    surface_area = 2 * math.pi * dataG.major_radius * calc_plasma_perimeter(dataG)
+    return surface_area
+
+
+
+
 KEV_to_J = 1.60218e-16  # Conversion factor from keV to Joules
 
 def calc_plasma_pressure(dataF: datamodels.FusionParameters) -> float:
