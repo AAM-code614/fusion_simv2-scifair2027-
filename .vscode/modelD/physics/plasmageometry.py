@@ -42,13 +42,13 @@ def calc_plasma_pressure(dataF: datamodels.FusionParameters) -> float:
 
 def calc_radial_plasma_pressure(dataF: datamodels.FusionParameters) -> np.ndarray:
 
-    tritium_density = plasmaprofiles.profiles["n_T_m3"].to_numpy()
-    deuterium_density = plasmaprofiles.profiles["n_D_m3"].to_numpy()
-    helium_density = plasmaprofiles.profiles["n_He_m3"].to_numpy()
-    neon_density = plasmaprofiles.profiles["n_Ne_m3"].to_numpy()
-    tungsten_density = plasmaprofiles.profiles["n_W_m3"].to_numpy()
-    ion_temperature = plasmaprofiles.profiles["T_i_keV"].to_numpy()
-    electron_temperature = plasmaprofiles.profiles["T_e_keV"].to_numpy()
+    tritium_density = dataF.tritium_density
+    deuterium_density = dataF.deuterium_density
+    helium_density = dataF.helium_density
+    neon_density = dataF.neon_density
+    tungsten_density = dataF.tungsten_density
+    ion_temperature = dataF.ion_temperature
+    electron_temperature = dataF.electron_temperature
 
     plasma_pressures = []
 

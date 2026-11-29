@@ -3,9 +3,6 @@ import numpy as np
 import pandas as pd
 from scipy.integrate import simpson
 
-profiles = pd.read_csv("iter_profiles.csv")
-
-rho = profiles["rho_t"].to_numpy()
 
 def volume_avg(variable, rho):
     """
@@ -32,3 +29,11 @@ def line_avg(variable, rho):
     float: The line-averaged value of the variable.
     """
     return simpson(variable, rho)
+
+
+rho = np.linspace(0, 1, 101)
+def generate_parabolic_profiles(rho: np.ndarray, volume_average: float, edge_value: float, exponent: float):
+    profile = edge_value + (1 + exponent) * (volume_average - edge_value) * ((1 - (rho ** 2)) ** exponent)
+    return profile
+
+
