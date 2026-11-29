@@ -51,7 +51,7 @@ def calc_confinement_coefficient(dataF: datamodels.FusionParameters,
     confinement_coefficient = 0.0562 * (dataC.confinement_enhancement_factor) * (dataM.plasma_current**0.93) * (dataM.magnetic_field_strength ** 0.15) * ((calc_line_electron_density(dataF)/1e19) ** 0.41) * (dataG.major_radius ** 1.97) * (dataG.elongation ** 0.78) * (dataC.mean_ion_mass ** 0.19) * ((dataG.minor_radius/dataG.major_radius) ** 0.58)
     return confinement_coefficient
 
-def calc_plasma_loss_power(dataF: datamodels.FusionParameters,dataG: datamodels.PlasmaGeometry, dataM: datamodels.MagneticFieldParameters, dataC: datamodels.ConfinementParameters) -> float:
+def calc_plasma_loss_power(dataF: datamodels.FusionParameters,dataG: datamodels.PlasmaGeometry, dataM: datamodels.MagneticFieldParameters, dataC: datamodels.ConfinementParameters) -> float:  #MEGAWATTS
 
 
     stored_energy = physics.plasmageometry.calc_stored_energy(dataF, dataG) / 1e6

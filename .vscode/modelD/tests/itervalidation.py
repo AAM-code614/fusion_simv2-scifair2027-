@@ -47,17 +47,16 @@ confinement_params = datamodels.ConfinementParameters(
     mean_ion_mass=2.5
 )
 
-effective_charge = radiation.calc_effective_charge(fusion_params)
+fusion_power = fusionpower.calc_total_fusion_power(fusion_params, plasma_geom)
+print(fusion_power)
+heat_loss = confinement.calc_plasma_loss_power(fusion_params, plasma_geom, magnetic_field_params, confinement_params)
+print(heat_loss)
+external_power_MW = fusionpower.external_heating_power(fusion_params,plasma_geom,magnetic_field_params,confinement_params)/1e6
+print(external_power_MW)
+fusion_gain = fusionpower.calc_fusion_gain(fusion_params, plasma_geom, magnetic_field_params, confinement_params)
+print(fusion_gain)
+ignition_margin = fusionpower.ignition_margin(fusion_params,plasma_geom,magnetic_field_params,confinement_params)
+print(ignition_margin)
 
-print(f"Central Zeff: {effective_charge[0]:.5f}")
-
-print(f"Volume-Averaged Zeff: "
-      f"{plasmaprofiles.volume_avg(effective_charge, plasmaprofiles.rho):.5f}")
-
-bremsstrahlung_power = radiation.calc_total_bremsstrahlung(
-    fusion_params, plasma_geom
-)
-
-print(f"Bremsstrahlung Power: {bremsstrahlung_power / 1e6:.5f} MW")
 
 
