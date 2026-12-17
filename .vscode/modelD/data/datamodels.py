@@ -22,8 +22,7 @@ class FusionParameters:
 class MagneticFieldParameters:
     magnetic_field_strength: float  #B, Tesla
     plasma_current: float            #I_p, Mega-Amperes
-    safety_factor: float             #q, dimensionless
-
+    
 
 @dataclass (frozen=True)
 class ConfinementParameters:
@@ -39,5 +38,59 @@ class EngineeringParams:
     heating_efficiency: float = 0.40
     plant_consumption_fraction: float = 0.15
 
+@dataclass (frozen=True)
+class ProfileParameters:
+    fuel_edge_fraction: float = 0.6312
+    electron_temperature_edge_fraction: float = 0.1076
+    ion_temperature_edge_fraction: float = 0.3522
+
+
+@dataclass (frozen=True)
+class ReactorParameters:
+    major_radius: float
+    aspect_ratio: float
+    elongation: float
+    triangularity: float
+    magnetic_field_strength: float
+    plasma_current: float
+    avg_fuel_density: float
+    avg_ion_temperature: float
+    avg_electron_temperature: float
+    density_exponent: float
+    ion_temperature_exponent: float
+    electron_temperature_exponent: float
     
 
+@dataclass (frozen=True)
+class ReactorResults:
+    plasma_volume: float
+    fusion_power: float
+    neutron_power: float
+    alpha_power: float
+    alpha_heating_power: float
+    plasma_pressure: float
+    stored_energy: float
+    beta: float
+    normalized_beta: float
+    greenwald_fraction: float
+    confinement_time: float
+    auxiliary_heating_power: float
+    fusion_gain: float
+    ignition_margin: float
+    q95: float
+    neutron_wall_loading: float
+    thermal_power: float
+    gross_electric_power: float
+    recirculating_power: float
+    net_electric_power: float
+    fusion_to_electric_efficiency: float
+    plasma_surface_area: float
+    line_electron_density: float
+    greenwald_limit: float
+    plasma_loss_power: float
+    volume_averaged_effective_charge: float
+    bremsstrahlung_power: float
+    heating_electric_power: float
+    other_plant_consumption: float
+    net_electric_power_density: float
+    recirculating_power_fraction: float

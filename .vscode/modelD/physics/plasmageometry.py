@@ -78,51 +78,20 @@ def calc_vol_avg_plasma_pressure(dataF: datamodels.FusionParameters) -> float:
 
 
 
-def calc_stored_energy(dataF: datamodels.FusionParameters, dataG: datamodels.PlasmaGeometry) -> float:
-    """
-    Calculate the stored energy in the plasma based on the given parameters.
+def calc_stored_energy(plasma_pressure: float, plasma_volume: float) -> float: #returns J
     
-    Parameters:
-    dataF (datamodels.FusionParameters): The fusion parameters including ion density and plasma temperature.
-    dataG (datamodels.PlasmaGeometry): The plasma geometry parameters including major radius, minor radius, and elongation.
+    stored_energy = plasma_pressure * plasma_volume * 1.5
     
-    Returns:
-    float: The calculated stored energy in the plasma (in Joules).
-    """
-    pressure = calc_vol_avg_plasma_pressure(dataF)
-    volume = calc_plasma_volume(dataG)
-    stored_energy = pressure * volume * 1.5
     return stored_energy
 
-def calc_beta(dataF: datamodels.FusionParameters, dataM: datamodels.MagneticFieldParameters) -> float:
-    """
-    Calculate the beta value based on the given parameters.
+def calc_beta(plasma_pressure: float, dataM: datamodels.MagneticFieldParameters) -> float:
     
-    Parameters:
-    dataF (datamodels.FusionParameters): The fusion parameters including ion density and plasma temperature.
-    dataM (datamodels.MagneticFieldParameters): The magnetic field parameters including magnetic field strength.
-    
-    Returns:
-    float: The calculated beta value (dimensionless).
-    """
-    pressure = calc_vol_avg_plasma_pressure(dataF)
     magnetic_pressure = (dataM.magnetic_field_strength**2) / (2 * 4 * math.pi * 1e-7)
-    beta = pressure / magnetic_pressure
+    beta = plasma_pressure / magnetic_pressure
     return beta
 
-def calc_norm_beta(dataF: datamodels.FusionParameters, dataM: datamodels.MagneticFieldParameters, dataG: datamodels.PlasmaGeometry) -> float:
-    """
-    Calculate the normalized beta value based on the given parameters.
+def calc_norm_beta(beta: float, dataM: datamodels.MagneticFieldParameters, dataG: datamodels.PlasmaGeometry) -> float:
     
-    Parameters:
-    dataF (datamodels.FusionParameters): The fusion parameters including ion density and plasma temperature.
-    dataM (datamodels.MagneticFieldParameters): The magnetic field parameters including magnetic field strength and plasma current.
-    dataG (datamodels.PlasmaGeometry): The plasma geometry parameters.
-    
-    Returns:
-    float: The calculated normalized beta value (dimensionless).
-    """
-    beta = calc_beta(dataF, dataM)
     norm_beta = (beta * 100 * dataG.minor_radius * dataM.magnetic_field_strength) / dataM.plasma_current
     return norm_beta
 
