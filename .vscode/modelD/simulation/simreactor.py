@@ -110,13 +110,14 @@ def eval_reactor(inputs: datamodels.ReactorParameters) -> datamodels.ReactorResu
     #calculate radiation parameters
 
     effective_charge = radiation.calc_effective_charge(fusion_params)
+    volume_averaged_effective_charge = plasmaprofiles.volume_avg(effective_charge, plasmaprofiles.rho)
     electron_density = radiation.calc_electron_density(fusion_params)
     total_bremsstrahlung_power = radiation.calc_total_bremsstrahlung(fusion_params, plasma_geometry)
 
     #calculate plasma power balance/external heating power and fusion gain
 
     external_heating_power = fusionpower.external_heating_power(plasma_loss_power, alpha_heating_power)
-    fusion_gain = fusionpower.calc_fusion_gain(fusion_params, plasma_geometry, external_heating_power)
+    fusion_gain = fusionpower.calc_fusion_gain(fusion_power, external_heating_power)
     ignition_margin = fusionpower.ignition_margin(alpha_heating_power, plasma_loss_power)
 
     #calculate stability parameters
@@ -129,10 +130,50 @@ def eval_reactor(inputs: datamodels.ReactorParameters) -> datamodels.ReactorResu
     #calculate engineering parameters
     thermal_power = engineering.calc_thermal_power(engineering_params, neutron_power, plasma_loss_power)
     gross_electric_power = engineering.calc_gross_electric_power(engineering_params, thermal_power)
-    recirculating_power = engineering.calc_recirculating_power(engineering_params, external_heating_power, gross_electric_power)
+    recirc_input_power = engineering.calc_heating_power(engineering_params, external_heating_power)
+    misc_power_needs = engineering.calc_other_power_needs(engineering_params, gross_electric_power)
+    recirculating_power = engineering.calc_recirculating_power(recirc_input_power, misc_power_needs)
+    recirculating_power_fraction = recirculating_power / gross_electric_power
     net_electric_power = engineering.calc_net_electric_power(gross_electric_power, recirculating_power)
+    net_electric_power_density = net_electric_power / plasma_volume
     fusion_to_electric_efficiency = engineering.calc_fusion_to_electric_efficiency(net_electric_power, fusion_power)
 
-    
+
+    # Create ReactorResults dataclass instance
+    results = datamodels.ReactorResults(
+        plasma_volume = plasma_volume,
+        fusion_power = fusion_power,
+        neutron_power = neutron_power,
+        alpha_power = alpha_power,
+        alpha_heating_power = alpha_heating_power,
+        plasma_pressure = plasma_pressure,
+        stored_energy = stored_energy,
+        beta = beta,
+        normalized_beta = norm_beta,
+        beta_utilization = beta_utilization,
+        greenwald_fraction = greenwald_fraction,
+        confinement_time = confinement_time,
+        auxiliary_heating_power = external_heating_power,
+        fusion_gain = fusion_gain,
+        ignition_margin = ignition_margin,
+        q95 = q95,
+        neutron_wall_loading = neutron_wall_loading,
+        thermal_power = thermal_power,
+        gross_electric_power = gross_electric_power,
+        recirculating_power = recirculating_power,
+        net_electric_power = net_electric_power,
+        fusion_to_electric_efficiency = fusion_to_electric_efficiency,
+        plasma_surface_area = plasma_surface_area,
+        line_electron_density = line_electron_density,
+        greenwald_limit = greenwald_limit,
+        plasma_loss_power = plasma_loss_power,
+        volume_averaged_effective_charge = volume_averaged_effective_charge,
+        bremsstrahlung_power = total_bremsstrahlung_power,
+        heating_electric_power = recirc_input_power,
+        other_plant_consumption = misc_power_needs,
+        net_electric_power_density = net_electric_power_density,
+        recirculating_power_fraction = recirculating_power_fraction
+    )
+    return results
 
 

@@ -12,9 +12,15 @@ def calc_gross_electric_power(dataE:datamodels.EngineeringParams, thermal_power:
     gross_electrical_power = thermal_power * dataE.thermal_efficiency
     return gross_electrical_power
 
-def calc_recirculating_power(dataE:datamodels.EngineeringParams, external_heating_power: float, gross_electric_power: float) -> float:
+def calc_heating_power(dataE:datamodels.EngineeringParams, external_heating_power: float) -> float:
     recirc_input_power = external_heating_power / dataE.heating_efficiency
+    return recirc_input_power
+
+def calc_other_power_needs(dataE:datamodels.EngineeringParams, gross_electric_power: float) -> float:
     misc_power_needs = gross_electric_power * dataE.plant_consumption_fraction
+    return misc_power_needs
+
+def calc_recirculating_power(recirc_input_power: float, misc_power_needs: float) -> float:
     return recirc_input_power + misc_power_needs
 
 def calc_net_electric_power(gross_electric_power: float, recirculating_power: float) -> float:
