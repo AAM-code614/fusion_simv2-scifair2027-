@@ -72,6 +72,7 @@ class ReactorResults:
     stored_energy: float
     beta: float
     normalized_beta: float
+    beta_utilization: float
     greenwald_fraction: float
     confinement_time: float
     auxiliary_heating_power: float

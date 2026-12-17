@@ -70,14 +70,20 @@ def alpha_heating_power(dataF: datamodels.FusionParameters, dataV: datamodels.Pl
     alpha_heating_power = calc_alpha_power(dataF, dataV) * deposition_fraction
     return alpha_heating_power
 
-def external_heating_power(dataF: datamodels.FusionParameters, dataG: datamodels.PlasmaGeometry, dataM: datamodels.MagneticFieldParameters, dataC: datamodels.ConfinementParameters) -> float: #WATTS
-    ext_heating_power = (confinement.calc_plasma_loss_power(dataF, dataG, dataM, dataC)*1e6) - alpha_heating_power(dataF, dataG)
+def external_heating_power(plasma_loss_power: float, alpha_heating_power: float) -> float: #WATTS
+    ext_heating_power = plasma_loss_power - alpha_heating_power
+
+    if ext_heating_power < 0:
+        ext_heating_power = 0.0
     return ext_heating_power
 
-def calc_fusion_gain(dataF: datamodels.FusionParameters, dataG: datamodels.PlasmaGeometry, dataM: datamodels.MagneticFieldParameters, dataC: datamodels.ConfinementParameters) -> float:
-    fusion_gain = (calc_total_fusion_power(dataF, dataG)) / (external_heating_power(dataF, dataG, dataM, dataC))
+def calc_fusion_gain(dataF: datamodels.FusionParameters, dataG: datamodels.PlasmaGeometry, external_heating_power: float) -> float:
+
+    if external_heating_power <= 0:
+        return float('inf')  # Infinite gain if no external heating is required
+    fusion_gain = (calc_total_fusion_power(dataF, dataG)) / (external_heating_power)
     return fusion_gain
 
-def ignition_margin(dataF: datamodels.FusionParameters, dataG:datamodels.PlasmaGeometry, dataM: datamodels.MagneticFieldParameters, dataC:datamodels.ConfinementParameters) -> float:
-    ignition_margin = (alpha_heating_power(dataF, dataG)) / (confinement.calc_plasma_loss_power(dataF, dataG, dataM, dataC)*1e6)
+def ignition_margin(alpha_heating_power: float, plasma_loss_power: float) -> float:
+    ignition_margin = alpha_heating_power / (plasma_loss_power)
     return ignition_margin

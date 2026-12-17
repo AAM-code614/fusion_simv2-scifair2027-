@@ -23,17 +23,19 @@ def calc_greenwald_fraction(line_electron_density: float, greenwald_limit: float
 
 
 
-def calc_confinement_coefficient(dataF: datamodels.FusionParameters, dataM: datamodels.MagneticFieldParameters, dataG: datamodels.PlasmaGeometry, dataC: datamodels.ConfinementParameters, line_electron_density: float) -> float:
+def calc_confinement_coefficient(dataM: datamodels.MagneticFieldParameters, dataG: datamodels.PlasmaGeometry, dataC: datamodels.ConfinementParameters, line_electron_density: float) -> float:
     confinement_coefficient = 0.0562 * (dataC.confinement_enhancement_factor) * (dataM.plasma_current**0.93) * (dataM.magnetic_field_strength ** 0.15) * ((line_electron_density/1e19) ** 0.41) * (dataG.major_radius ** 1.97) * (dataG.elongation ** 0.78) * (dataC.mean_ion_mass ** 0.19) * ((dataG.minor_radius/dataG.major_radius) ** 0.58)
     return confinement_coefficient
 
-def calc_plasma_loss_power(stored_energy: float, confinement_coefficient: float) -> float:  #MEGAWATTS
+def calc_plasma_loss_power(stored_energy: float, confinement_coefficient: float) -> float:  #WATTS
 
     stored_energy_MJ = stored_energy / 1e6
     loss_power = (stored_energy_MJ / confinement_coefficient) ** (1/0.31)
-    return loss_power
+    return loss_power * 1e6  # Convert back to Watts
 
 def calc_confinement_time(confinement_coefficient: float, loss_power: float) -> float:
-    confinement_time = confinement_coefficient * (loss_power ** -0.69)
+    loss_power_MW = loss_power / 1e6  # Convert loss power to MW
+
+    confinement_time = confinement_coefficient * (loss_power_MW ** -0.69)
     return confinement_time
 

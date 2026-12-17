@@ -100,15 +100,39 @@ def eval_reactor(inputs: datamodels.ReactorParameters) -> datamodels.ReactorResu
 
     #Calculate confinement and density parameters
 
-    line_electron_density = confinement.calc_line_electron_density(fusion_params, plasma_geometry)
+    line_electron_density = confinement.calc_line_electron_density(fusion_params)
     greenwald_limit = confinement.calc_greenwald_limit(magnetic_field_params, plasma_geometry)
     greenwald_fraction = confinement.calc_greenwald_fraction(line_electron_density, greenwald_limit)
-    confinement_coefficient = confinement.calc_confinement_coefficient(fusion_params, magnetic_field_params, plasma_geometry, confinement_params, line_electron_density)
+    confinement_coefficient = confinement.calc_confinement_coefficient(magnetic_field_params, plasma_geometry, confinement_params, line_electron_density)
     plasma_loss_power = confinement.calc_plasma_loss_power(stored_energy, confinement_coefficient)    
     confinement_time = confinement.calc_confinement_time(confinement_coefficient, plasma_loss_power)   
+
+    #calculate radiation parameters
+
+    effective_charge = radiation.calc_effective_charge(fusion_params)
+    electron_density = radiation.calc_electron_density(fusion_params)
+    total_bremsstrahlung_power = radiation.calc_total_bremsstrahlung(fusion_params, plasma_geometry)
+
+    #calculate plasma power balance/external heating power and fusion gain
+
+    external_heating_power = fusionpower.external_heating_power(plasma_loss_power, alpha_heating_power)
+    fusion_gain = fusionpower.calc_fusion_gain(fusion_params, plasma_geometry, external_heating_power)
+    ignition_margin = fusionpower.ignition_margin(alpha_heating_power, plasma_loss_power)
+
+    #calculate stability parameters
+
+    q95 = stability.calc_q95(plasma_geometry, magnetic_field_params)
+    beta_utilization = stability.beta_utilization(norm_beta)
+    neutron_wall_loading = neutronics.calc_neutron_wall_load(neutron_power, plasma_surface_area)
+
+
+    #calculate engineering parameters
+    thermal_power = engineering.calc_thermal_power(engineering_params, neutron_power, plasma_loss_power)
+    gross_electric_power = engineering.calc_gross_electric_power(engineering_params, thermal_power)
+    recirculating_power = engineering.calc_recirculating_power(engineering_params, external_heating_power, gross_electric_power)
+    net_electric_power = engineering.calc_net_electric_power(gross_electric_power, recirculating_power)
+    fusion_to_electric_efficiency = engineering.calc_fusion_to_electric_efficiency(net_electric_power, fusion_power)
+
     
-     
-
-
 
 

@@ -32,9 +32,8 @@ def calc_q95(
         * triangularity_factor
     )
 
-def beta_utilization(dataF: datamodels.FusionParameters, dataG: datamodels.PlasmaGeometry, dataM: datamodels.MagneticFieldParameters) -> float:
-    troyon_limit = 3.0
-    beta_utilization = plasmageometry.calc_norm_beta(dataF, dataM, dataG)/troyon_limit
+def beta_utilization(norm_beta: float, troyon_limit: float = 3.0) -> float:
+    beta_utilization = norm_beta / troyon_limit
     return beta_utilization
 
 
