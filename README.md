@@ -1,6 +1,5 @@
-# Tokamak Fusion Reactor Systems Model
-
-**2026–2027 Science Fair Project | Python | Work in Progress**
+Tokamak Fusion Reactor Systems Model
+2026–2027 Science Fair Project | Python | Work in Progress
 
 This project develops a simplified zero-dimensional (0-D) D–T tokamak systems model with prescribed radial plasma profiles and constrained numerical optimization. It investigates how geometry, magnetic field, plasma current, density, temperature and profile shape affect fusion power, estimated net electrical output and operating constraints.
 
