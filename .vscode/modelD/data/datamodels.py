@@ -95,3 +95,5 @@ class ReactorResults:
     other_plant_consumption: float
     net_electric_power_density: float
     recirculating_power_fraction: float
+    central_ion_temperature: float
+    central_electron_temperature: float

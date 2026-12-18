@@ -5,56 +5,40 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from data import datamodels, plasmaprofiles
 from physics import plasmageometry, fusionpower, confinement, radiation, stability, neutronics, engineering
+from simulation.simreactor import eval_reactor
 import numpy as np
 import matplotlib.pyplot as plt
+from optimization.constraints import calc_constraint_residuals
 
-plasma_geom = datamodels.PlasmaGeometry(
+inputs = datamodels.ReactorParameters(
     major_radius=6.2,
-    minor_radius=2.0,
+    aspect_ratio=3.1,
     elongation=1.7,
-    triangularity=0.45
-)
-fusion_params_vol_avg = datamodels.FusionParameters(
-    deuterium_density = plasmaprofiles.volume_avg(plasmaprofiles.profiles["n_D_m3"].to_numpy(), plasmaprofiles.rho),
-    tritium_density = plasmaprofiles.volume_avg(plasmaprofiles.profiles["n_T_m3"].to_numpy(), plasmaprofiles.rho),
-    helium_density = plasmaprofiles.volume_avg(plasmaprofiles.profiles["n_He_m3"].to_numpy(), plasmaprofiles.rho),
-    neon_density = plasmaprofiles.volume_avg(plasmaprofiles.profiles["n_Ne_m3"].to_numpy(), plasmaprofiles.rho),
-    tungsten_density = plasmaprofiles.volume_avg(plasmaprofiles.profiles["n_W_m3"].to_numpy(), plasmaprofiles.rho),
-    ion_temperature=plasmaprofiles.volume_avg(plasmaprofiles.profiles["T_i_keV"].to_numpy(), plasmaprofiles.rho),
-    electron_temperature=plasmaprofiles.volume_avg(plasmaprofiles.profiles["T_e_keV"].to_numpy(), plasmaprofiles.rho),
-    energy_per_reaction=17.6
-)
-
-fusion_params = datamodels.FusionParameters(
-    deuterium_density = plasmaprofiles.profiles["n_D_m3"].to_numpy(),
-    tritium_density = plasmaprofiles.profiles["n_T_m3"].to_numpy(),
-    helium_density = plasmaprofiles.profiles["n_He_m3"].to_numpy(),
-    neon_density = plasmaprofiles.profiles["n_Ne_m3"].to_numpy(),
-    tungsten_density = plasmaprofiles.profiles["n_W_m3"].to_numpy(),
-    ion_temperature=plasmaprofiles.profiles["T_i_keV"].to_numpy(),
-    electron_temperature=plasmaprofiles.profiles["T_e_keV"].to_numpy(),
-    energy_per_reaction=17.6
-)
-
-magnetic_field_params = datamodels.MagneticFieldParameters(
+    triangularity=0.45,
     magnetic_field_strength=5.3,
     plasma_current=15.0,
-    safety_factor=3.0
+    avg_fuel_density=8.658872e19,
+    avg_ion_temperature=8.99221,
+    avg_electron_temperature=10.07234,
+    density_exponent=0.860550,
+    ion_temperature_exponent=0.6908990899187955,
+    electron_temperature_exponent=0.8309752920166166
 )
 
-confinement_params = datamodels.ConfinementParameters(
-    confinement_enhancement_factor=1.0,
-    mean_ion_mass=2.5
-)
+results = eval_reactor(inputs)
 
-thermal_power = engineering.calc_thermal_power(datamodels.EngineeringParams, fusion_params, plasma_geom, magnetic_field_params, confinement_params)
-print(thermal_power/1e6)
-gross_electrical_power = engineering.calc_gross_electric_power(datamodels.EngineeringParams, fusion_params, plasma_geom, magnetic_field_params, confinement_params)
-print(gross_electrical_power/1e6)
-recirculating_power = engineering.calc_recirculating_power(datamodels.EngineeringParams, fusion_params, plasma_geom, magnetic_field_params, confinement_params)
-print(recirculating_power/1e6)
-net_electrical_power = engineering.calc_net_electric_power(datamodels.EngineeringParams, fusion_params, plasma_geom, magnetic_field_params, confinement_params)
-print(net_electrical_power/1e6)
-fusion_to_electric_efficiency = engineering.calc_fusion_to_electric_efficiency(datamodels.EngineeringParams, fusion_params, plasma_geom, magnetic_field_params, confinement_params)
-print(fusion_to_electric_efficiency)
+print("Plasma Volume (m^3):", results.plasma_volume)
+print("Fusion Power (MW):", results.fusion_power / 1e6)
+print("Plasma pressure (Pa):", results.plasma_pressure)
+print("Stored Energy (MJ):", results.stored_energy / 1e6)
+print("Beta:", results.beta)
+print("Normalized Beta:", results.normalized_beta)
+print("Line Electron Density (m^-2):", results.line_electron_density)
+print("Greenwald Fraction:", results.greenwald_fraction)
+print("Plasma Loss Power (MW):", results.plasma_loss_power / 1e6)
+print("Confinement Time (s):", results.confinement_time)
+print("Bremsstrahlung Power (MW):", results.bremsstrahlung_power / 1e6)
 
+constraint_residuals = calc_constraint_residuals(results)
+print("Constraint residuals:", constraint_residuals)
+print("Feasible:", np.all(constraint_residuals >= 0))

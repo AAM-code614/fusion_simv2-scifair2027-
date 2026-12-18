@@ -25,11 +25,14 @@ def calc_q95(
     triangularity_factor = (
         1 + 0.09 * delta + 0.16 * delta**2
     )
+    inverse_aspect_ratio = dataG.minor_radius / dataG.major_radius
+    inverse_aspect_ratio_factor = (1+0.45*delta*inverse_aspect_ratio)/(1-0.74*inverse_aspect_ratio)
 
     return (
         base_factor
         * elongation_factor
         * triangularity_factor
+        * inverse_aspect_ratio_factor
     )
 
 def beta_utilization(norm_beta: float, troyon_limit: float = 3.0) -> float:

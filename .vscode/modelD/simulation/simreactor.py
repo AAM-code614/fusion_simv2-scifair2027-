@@ -138,9 +138,12 @@ def eval_reactor(inputs: datamodels.ReactorParameters) -> datamodels.ReactorResu
     net_electric_power_density = net_electric_power / plasma_volume
     fusion_to_electric_efficiency = engineering.calc_fusion_to_electric_efficiency(net_electric_power, fusion_power)
 
+    central_ion_temperature = ion_temperature_profile[0]
+    central_electron_temperature = electron_temperature_profile[0]
+
 
     # Create ReactorResults dataclass instance
-    results = datamodels.ReactorResults(
+    results = datamodels.ReactorResults (
         plasma_volume = plasma_volume,
         fusion_power = fusion_power,
         neutron_power = neutron_power,
@@ -172,7 +175,9 @@ def eval_reactor(inputs: datamodels.ReactorParameters) -> datamodels.ReactorResu
         heating_electric_power = recirc_input_power,
         other_plant_consumption = misc_power_needs,
         net_electric_power_density = net_electric_power_density,
-        recirculating_power_fraction = recirculating_power_fraction
+        recirculating_power_fraction = recirculating_power_fraction,
+        central_ion_temperature = central_ion_temperature,
+        central_electron_temperature = central_electron_temperature
     )
     return results
 
