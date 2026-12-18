@@ -1,224 +1,265 @@
-# Tokamak Fusion Reactor Systems Model
+Tokamak Fusion Reactor Systems Model
+2026–2027 Science Fair Project | Python | Work in Progress
 
-**2026–2027 Science Fair Project | Python | Work in Progress**
+This project develops a simplified zero-dimensional (0-D) D–T tokamak systems model with prescribed radial plasma profiles and constrained numerical optimization. It investigates how geometry, magnetic field, plasma current, density, temperature and profile shape affect fusion power, estimated net electrical output and operating constraints.
 
-This repository documents the development of a simplified **zero-dimensional (0-D) tokamak fusion reactor systems code**. Its purpose is to explore how plasma conditions, reactor geometry, magnetic parameters, and eventually radial profile shapes influence fusion output, operating constraints, and estimated net electrical power.
+The model is a research and educational tool, not a validated reactor design code. Numerical feasibility means that a candidate satisfies the implemented constraints; it does not establish physical stability, sustainable operation, tritium self-sufficiency or engineering feasibility.
+Research questions
+- How do uniform and radially varying plasma approximations affect predicted fusion power and pressure?
+- How accurately can generalized radial profiles reproduce integrated quantities from a published ITER simulation?
+- How do different optimization objectives affect preferred reactor configurations and limiting constraints?
+- What trade-offs exist between net electric power and volumetric power density?
+- How do magnetic field and plasma stability limits influence high-field versus high-beta design strategies? (Proposed investigation.)
+Development chronology
+Stage	Development
+Initial blanket study	Simplified WCLL blanket energy recovery and tritium-breeding calculations; distinguished neutron energy from alpha heating.
+[Model A](.vscode/modelA/)	Uniform D–T plasma, geometry, Bosch–Hale reactivity, pressure, stored energy and beta.
+[Model B](.vscode/modelB/)	Uniform plasma using volume-averaged inputs derived from digitized ITER profiles.
+[Model C](.vscode/modelC/)	Radial integration of local fusion power and pressure rather than evaluating nonlinear equations at averaged inputs.
+[Model D](.vscode/modelD/)	Impurities, confinement, radiation, stability screening, neutron wall loading and simplified plant power balance.
+Profile fitting	Finite-edge generalized parabolic profiles, ordinary and volume-weighted fitting against ITER reference profiles.
+Integrated evaluator	Arbitrary candidate configurations evaluated through eval_reactor() independently of the optimizer.
+Single-objective optimization	Constrained differential evolution for net electric power, fusion-to-electric efficiency and net electric power density.
+The earlier blanket study is part of the research history, not a completed neutron-transport or tritium-breeding module in the current model.
+Physics model
+Geometry and radial profiles
+For major radius $R$, aspect ratio $A$, minor radius $a=R/A$ and elongation $\kappa$:
 
-The project began with a simplified reactor energy and tritium-breeding calculation, then progressed toward a physics-based reactor model benchmarked against published ITER simulations. The longer-term goal is **constrained numerical optimization of hypothetical tokamak configurations**, not prediction of the performance of a buildable fusion power plant.
+\(V=2\pi^2Ra^2\kappa\)
 
-> **Scope and caution:** This is a science-fair research model, not a validated engineering design tool. It uses empirical confinement scaling, approximate geometry, digitized reference profiles, and simplified balance-of-plant assumptions. A configuration passing the implemented screening criteria is not thereby proven stable, self-sustaining, or constructible.
+The plasma surface area is approximated by $S=2\pi RC$, where $C$ is the perimeter of an ellipse with semiaxes $a$ and $\kappa a$, calculated using Ramanujan's approximation. Triangularity enters stability screening but not these volume and surface-area expressions.
 
-## Research questions
+With self-similar elliptical flux surfaces and normalized radial coordinate $\rho$, the volume and line averages are approximated by
 
-1. How do geometric, magnetic, and plasma operating parameters affect fusion power and estimated net electrical output in a simplified D–T tokamak model?
-2. How much does accounting for radial density and temperature variation change predictions compared with uniform-plasma approximations?
-3. How do impurities and engineering power consumption alter the predicted operating point?
-4. Which hypothetical configurations perform best *within the model's stated assumptions and constraints*?
-5. In a later phase, how does allowing density and temperature profile shapes to vary change the optimization results?
+\(\langle f\rangle_V=\int_0^1 2\rho f(\rho)\,d\rho,\qquad \langle f\rangle_L=\int_0^1 f(\rho)\,d\rho.\)
 
-## Development chronology
+The generated profile is
 
-The stages below reflect the progression of the research and the retained `modelA`–`modelD` implementations. The model labels are **development versions**, not four independently validated reactor designs. Repository commits from November 28–29, 2026 document several of the later steps; the full research chronology began before those commits.
+\(f(\rho)=f_{edge}+(1+\alpha)(\langle f\rangle_V-f_{edge})(1-\rho^2)^\alpha.\)
 
-### Stage 0 — Initial blanket and plant-energy calculations
+This construction preserves the specified volume average analytically under the assumed weighting. Numerical integration uses 101 radial samples and Simpson's rule. Fuel density, ion temperature and electron temperature have independent exponents.
 
-The original study explored approximate energy recovery and tritium breeding in a conceptual water-cooled lithium-lead (WCLL) blanket. Early calculations separated fusion neutron power, blanket energy multiplication, thermal-to-electric conversion, recirculating power, and tritium-breeding probabilities. Literature values informed preliminary assumptions.
+Fixed edge-to-volume-average ratios, derived from the digitized reference, are 0.6312 for fuel density, 0.3522 for ion temperature and 0.1076 for electron temperature.
+Composition, fusion and pressure
+The generated fuel is a 50:50 D–T mixture. Helium, neon and tungsten densities are fixed fractions of total fuel density: 0.020536, 0.003589 and 6.82412e-8, respectively. Their profiles follow the fuel profile. Electron density follows quasi-neutrality using assumed fully stripped charge states.
 
-This stage exposed an important modeling issue: **alpha-particle energy remains in the plasma, while neutron energy is predominantly deposited in the surrounding reactor structures**. Treating these energy flows separately is essential to avoid double counting when estimating thermal recovery and electrical output.
+\(P_{fus}=V\int_0^1 2\rho n_D n_T\langle\sigma v\rangle(T_i)E_{fus}\,d\rho\)
 
-The early blanket and breeding models are part of the project's research history; they are **not represented as a completed, predictive tritium-breeding simulation in the current repository**.
+Bosch–Hale reactivity is evaluated through fusion_neutron_utils. Each D–T reaction releases 17.6 MeV, partitioned into 14.1 MeV neutron energy and 3.5 MeV alpha energy.
 
-### Stage 1 — Model A: Uniform-plasma baseline
+Thermal pressure includes ion and electron contributions, with temperatures converted from keV to joules. Stored energy is $W=3\langle p\rangle V/2$. Toroidal beta is $\beta=2\mu_0\langle p\rangle/B_T^2$; normalized beta uses $\beta_N=100\beta aB_T/I_p$ with current in MA.
+Confinement and plasma power balance
+The Greenwald density is $n_G=10^{20}I_p/(\pi a^2)$ in m^-3, using current in MA. The density constraint uses line-averaged electron density.
 
-The first retained model introduced the basic geometry and plasma calculations:
+The IPB98(y,2) relation is expressed as $\tau_E=K P_{loss,MW}^{-0.69}$, with
 
-- Elongated toroidal plasma volume, approximated as `V = 2 pi^2 R a^2 kappa`.
-- D–T fusion power using fuel densities, temperature-dependent Bosch–Hale reactivity, and 17.6 MeV released per reaction.
-- Thermal plasma pressure, stored energy, magnetic beta, and normalized beta.
-- ITER-like dimensions and magnetic parameters for initial comparisons.
+\(K=0.0562 H I_p^{0.93}B_T^{0.15}n_{e,19}^{0.41}R^{1.97}\kappa^{0.78}(a/R)^{0.58}M^{0.19}.\)
 
-The uniform model was intentionally simple. Using nominal or centrally peaked literature density and temperature values uniformly over the full plasma led to substantially different predictions than a model using radial distributions. This motivated investigating what published values actually represent: **central**, **line-averaged**, or **volume-averaged** quantities.
+The evaluator fixes $H=1$ and fuel isotope mass parameter $M=2.5$. Combining the relation with $W=\tau_E P_{loss}$ gives $P_{loss,MW}=(W_{MJ}/K)^{1/0.31}$.
 
-**Retained code:** [`modelA`](.vscode/modelA/).
+Alpha deposition is assumed complete. Required auxiliary heating is signed:
 
-### Stage 2 — Model B: Volume-averaged reference inputs
+\(P_{aux}=P_{loss}-P_\alpha,\qquad Q=P_{fus}/P_{aux}\)
 
-The project next used digitized density and temperature profiles from a published ITER simulation, and calculated volume averages for use in the original uniform-plasma equations. This distinguished D and T densities and allowed ion and electron temperatures to differ.
+The gain expression applies for positive auxiliary heating; zero heating is the ideal ignition boundary. Negative required heating is rejected by the optimizer. Ignition margin is $P_\alpha/P_{loss}$, not a dynamic stability margin.
 
-A key mathematical development was the approximation for self-similar elliptical flux surfaces:
+Effective charge and bremsstrahlung are calculated as diagnostics. Bremsstrahlung is not subtracted again from the total loss inferred through the adopted confinement convention. Detailed line radiation and synchrotron losses are not modeled.
+Operational screening and engineering
+The model estimates q95 using an approximate geometry correlation, normalized-beta utilization, Greenwald fraction and average neutron wall loading $P_n/S$. The latter is a plasma-surface proxy, not a resolved first-wall neutron transport calculation.
+Fixed engineering assumption	Value
+Effective neutron energy multiplier $M_n$	1.15
+Plasma-loss heat recovery fraction $\eta_s$	0.85
+Thermal-to-electric efficiency $\eta_{th}$	0.36
+Heating wall-plug efficiency $\eta_h$	0.40
+Other plant consumption fraction $f$	0.15
+\(P_{th}=M_nP_n+\eta_sP_{loss}\)
+\(P_{gross}=\eta_{th}P_{th}\)
+\(P_{recirc}=P_{aux}/\eta_h+fP_{gross}\)
+\(P_{net}=P_{gross}-P_{recirc}\)
 
-`<f>_V = integral_0^1 [2 rho f(rho)] d rho`
+The two additional performance metrics are fusion-to-electric efficiency $P_{net}/P_{fus}$ and net electric power density $P_{net}/V$. The latter measures plasma compactness, not whole-plant volume or cost. Engineering constants are provisional scenario assumptions.
+Reference-case benchmarking and profile fitting
+The reference data in [iter_profiles.csv](iter_profiles.csv) were digitized from Eriksson et al. (2024), Nuclear Fusion 64, 126033, Figure 9. The reference geometry uses R=6.2 m, a=2 m, elongation=1.7, B=5.3 T and current=15 MA. The published simulation's heating and fusion gain imply approximately 546 MW of fusion power.
 
-This differs from a simple arithmetic average over equally spaced radial samples. The radial weighting represents the greater plasma volume occupied by outer shells.
+Profile fitting uses bounded scalar minimization of normalized mean squared residuals. The volume-weighted alternative weights squared residuals by $2\rho$ before integration; both normalize by the square of the reference volume average.
+Profile exponent	Assumed	Ordinary fit	Volume-weighted fit
+Fuel density	0.5000	0.9725	0.8605
+Ion temperature	1.0000	0.8432	0.6909
+Electron temperature	1.0000	1.0825	0.8310
+The profile-only comparison below uses the same geometry and equal D–T mixture in every case.
+Profile set	Fusion power (MW)	Difference from digitized case
+Digitized reference	548.43	—
+Assumed exponents	547.11	-0.24%
+Ordinary fitted profiles	591.18	+7.79%
+Volume-weighted fitted profiles	545.67	-0.50%
+A better pointwise fit does not necessarily improve an integrated nonlinear quantity. The volume-weighted fit is used for the integrated reference-case benchmark; exponents remain independent optimization variables.
+Integrated metric	Earlier digitized Model D	Generated weighted profiles
+Plasma volume (m³)	832.21	832.21
+Fusion power (MW)	548.28	545.64
+Pressure (kPa)	297.11	298.51
+Stored energy (MJ)	370.89	372.64
+Beta (%)	2.658	2.671
+Normalized beta	1.879	1.887
+Line electron density (10^19 m^-3)	10.407	10.329
+Greenwald fraction	0.8719	0.8653
+Plasma loss (MW)	143.48	147.14
+Confinement time (s)	2.585	2.533
+Bremsstrahlung (MW)	17.73	18.04
+These are reported development runs, not automated regression results. The reference is not an independent validation of predictive accuracy; it is also used to derive profile and composition assumptions. The generated reference candidate has q95 approximately 2.967 and narrowly fails the optimization minimum of 3.0. No constraint adjustment was made to force it to pass.
+Optimization
+Architecture
+ReactorParameters stores the 12 independent variables. eval_reactor() generates radial profiles, constructs physics inputs, evaluates the plasma and plant models and returns ReactorResults. The optimizer separately evaluates objective functions and constraint residuals.
+Search bounds
+Variable	Minimum	Maximum
+Major radius (m)	4	10
+Aspect ratio	2.5	4
+Elongation	1.5	2
+Triangularity	0.2	0.5
+Magnetic field (T)	4	8
+Plasma current (MA)	5	25
+Average fuel density (10^19 m^-3)	4	20
+Average ion temperature (keV)	5	25
+Average electron temperature (keV)	5	25
+Density exponent	0.1	1
+Ion temperature exponent	0.5	2
+Electron temperature exponent	0.5	2.5
+The density variable is converted to m^-3 before constructing ReactorParameters. These are exploratory bounds, not an independently validated reactor design envelope.
+Constraints
+All eight residuals must be nonnegative.
+Constraint	Requirement
+Greenwald fraction	<= 1.0
+Normalized beta	<= 3.0
+q95	>= 3.0
+Average neutron wall loading	<= 2 MW/m²
+Central ion temperature	<= 40 keV
+Central electron temperature	<= 40 keV
+Auxiliary heating	>= 0 MW
+Net electric power	>= 0 MW
+The first six residuals are dimensionless; the last two are expressed in MW. These are screening criteria, not a complete physical feasibility test.
+Algorithm and objectives
+SciPy differential_evolution uses a nonlinear constraint, maxiter=500, popsize=10, tol=0.01, polish=False and a specified random seed. The objective functions return negative values because SciPy minimizes.
+Objective function	Quantity maximized
+maximize_net_electric_power	Net electric power (MW)
+maximize_fusion_to_electric_efficiency	Net electric / fusion power
+maximize_net_electric_power_density	Net electric power / plasma volume (kW/m³)
+Reported single-objective results
+Metric	Maximum power	Maximum efficiency	Maximum power density
+Net electric power (MW)	1889.88	442.93	188.75
+Fusion power (MW)	5690.61	1327.64	566.93
+Efficiency (%)	33.2105	33.3619	33.2937
+Net power density (kW/m³)	340.60	189.40	1299.09
+Plasma volume (m³)	5548.75	2338.56	145.30
+Major radius (m)	9.977	8.555	4.010
+Aspect ratio	2.658	2.958	3.923
+Elongation	2.000	1.656	1.756
+Magnetic field (T)	7.049	5.697	7.825
+Plasma current (MA)	24.934	17.831	8.209
+Average fuel density (10^19 m^-3)	5.097	4.645	15.649
+Average ion temperature (keV)	24.943	15.727	10.611
+Average electron temperature (keV)	15.363	10.779	5.256
+Beta (%)	1.762	1.716	1.893
+Normalized beta	1.870	1.585	1.844
+Greenwald fraction	0.9959	0.8095	0.7475
+q95	7.205	3.798	3.138
+Wall loading (MW/m²)	2.0000	0.8077	1.9984
+Auxiliary heating (MW)	3.911	0.0152	0.1791
+Fusion gain	1455	87244	3165
+All three candidates satisfy the implemented constraints. These are best observed candidates, not proven global optima. The efficiency run converged after 136 generations; its seed was not confirmed in the reported output.
+Repeat-run comparison
+Seed	Max-power result (MW)	Converged	Max-density result (kW/m³)	Converged
+42	1889.34	Yes	1282.92	No
+43	1889.88	No	1299.09	No
+44	1871.96	No	1295.45	Not reported
+All six runs returned feasible candidates. The relative ranges (range divided by mean) are approximately 0.95% and 1.25%, respectively. Similar objective values do not establish unique designs or global convergence. The power-density candidates have substantially different fuel densities and ion temperatures.
+Interpretation of results
+Efficiency ceiling
+Substituting the plasma power balance and fixed engineering assumptions into the efficiency equation gives
 
-Using volume-averaged inputs provided a more defensible baseline than assigning central temperatures and densities to the entire plasma. However, averaging the inputs **before** evaluating nonlinear fusion reactivity cannot generally reproduce the result of calculating fusion power locally and then integrating.
+\(\frac{P_{net}}{P_{fus}}=0.333644318-2.2399\frac{P_{aux}}{P_{fus}}=0.333644318-\frac{2.2399}{Q}.\)
 
-**Retained code:** [`modelB`](.vscode/modelB/).
+For nonnegative auxiliary heating, the analytical upper bound is 33.3644%. The numerical efficiency result is within approximately 0.00257 percentage points of this ceiling. Efficiency maximization is therefore equivalent to minimizing auxiliary heating relative to fusion power in this model, and does not uniquely favor a reactor size. The ceiling is not universal to fusion plants.
+Geometry and power density
+The neutron wall-loading constraint and efficiency ceiling imply
 
-### Stage 3 — Model C: Radial integration of fusion power and pressure
+\(\frac{P_{net}}{V}\leq 0.333644318\frac{17.6}{14.1}L_{n,max}\frac{S}{V}.\)
 
-Model C evaluated fusion power density and thermal pressure across a discretized radial profile and then integrated the local results over the plasma:
+For the assumed geometry, $S/V=C/(\pi a^2\kappa)$, which scales as $1/a$ at fixed elongation. This helps explain the small major radius and high aspect ratio of the power-density candidates. All three operate near the neutron wall-loading and ignition boundaries. The maximum-power candidates instead favor large dimensions and approach both the density and wall-loading limits.
+High-field versus high-beta strategies
+At fixed temperature, composition and profile shapes, fusion power density scales approximately as $\beta^2B_T^4$. The current power-density solutions favor fields near the upper bound but do not approach the normalized-beta limit. The present model does not penalize magnet cost or stress explicitly, and its aspect-ratio bounds exclude spherical tokamaks. Thus the current results do not establish that high-field designs are generally superior to high-beta designs.
+Repository organization
+Key source paths (not an exhaustive file listing):
+.vscode/
+  modelA/                       Uniform baseline
+  modelB/                       Volume-averaged baseline
+  modelC/                       Radial integration
+  modelD/
+    data/
+      datamodels.py
+      plasmaprofiles.py
+    physics/
+      confinement.py
+      engineering.py
+      fusionpower.py
+      neutronics.py
+      plasmageometry.py
+      radiation.py
+      stability.py
+    simulation/
+      simreactor.py
+    optimization/
+      bounds.py
+      constraints.py
+      objectives.py
+      optimizer.py
+    tests/
+      itervalidation.py
+      profilevalidation.py
+iter_profiles.csv
+README.md
+Running the model
+The code uses Python, NumPy, SciPy, pandas, Matplotlib and fusion_neutron_utils. Use an environment with these packages installed. Exact dependency versions should be recorded for reproducibility.
 
-`P_fusion = V integral_0^1 [2 rho n_D(rho) n_T(rho) <sigma v>(T_i(rho)) E_f] d rho`
-
-Pressure was similarly calculated locally and volume averaged before deriving stored energy and beta. The initial comparison used **101 points in normalized radial coordinate** and a digitized profile dataset from an ITER simulation.
-
-The resulting reference-case values reported during development were approximately:
-
-| Quantity | Model C (reported reference case) |
-|---|---:|
-| Plasma volume | 832.21 m³ |
-| Fusion power | 548.28 MW |
-| Volume-averaged thermal pressure | 282.77 kPa |
-| Stored thermal energy | 353 MJ |
-| Beta | 2.530% |
-| Normalized beta | 1.788 |
-
-The reported fusion power was close to an **approximately 546 MW value inferred from the published simulation's heating power and fusion gain**, but that comparison is not an independent full validation: source cases, volume conventions, digitization, and included pressure components may differ.
-
-**Retained code:** [`modelC`](.vscode/modelC/).
-
-### Stage 4 — Model D: Impurities, confinement, stability, radiation, and plant power
-
-Model D extended the profile-based plasma calculation to include D, T, helium, neon, and tungsten ion densities. Electron density is estimated from quasi-neutrality, and thermal plasma pressure includes separate ion and electron contributions. The implementation currently assumes fixed ion charge states for the included impurity species; these are simplifications, particularly for tungsten.
-
-The later modules added:
-
-- **Confinement and density limits:** line-averaged electron density, Greenwald fraction, empirical IPB98(y,2)-based energy-confinement time, and an inferred steady-state power-loss estimate.
-- **Radiation:** effective charge (`Z_eff`) and approximate bremsstrahlung power. Impurity line radiation and synchrotron radiation are not modeled in detail.
-- **Fusion heating and gain:** neutron/alpha energy partition, deposited alpha heating, required external heating, fusion gain `Q`, and an alpha-heating-to-loss ratio labeled ignition margin.
-- **Operational screening:** approximate `q95` from a published geometry correlation, normalized-beta utilization against a provisional Troyon-style limit, and Greenwald fraction.
-- **Neutronics proxy:** approximate plasma surface area and average neutron wall loading. This is **not** a neutron-transport or tritium-breeding calculation.
-- **Plant engineering:** recoverable thermal power, gross electrical output, auxiliary-heating electrical demand, other recirculating loads, net electrical power, and fusion-to-net-electric efficiency.
-
-Illustrative reported plasma values from this development stage:
-
-| Quantity | Model D (reported reference case) |
-|---|---:|
-| Fusion power | 548.28 MW |
-| Volume-averaged thermal pressure | 297.11 kPa |
-| Stored thermal energy | 371 MJ |
-| Beta | 2.658% |
-| Normalized beta | 1.879 |
-| Line-averaged electron density | 1.040746 × 10²⁰ m⁻³ |
-| Greenwald fraction | 0.87189 |
-| Energy-confinement time | approximately 2.585 s |
-| Bremsstrahlung power | approximately 17.73 MW |
-
-These figures document checkpoints reported during development, not an automatically generated regression report for the current commit.
-
-The engineering model uses explicit **fixed, provisional assumptions** rather than optimizing the efficiencies themselves. The current defaults are:
-
-| Engineering parameter | Default |
-|---|---:|
-| Effective neutron energy multiplier | 1.15 |
-| Surface heat recovery fraction | 0.85 |
-| Thermal-to-electric efficiency | 0.36 |
-| Auxiliary heating wall-plug efficiency | 0.40 |
-| Other plant consumption / gross electric power | 0.15 |
-
-The numbers above are simplifying scenario assumptions; they should not be presented as validated estimates for a specific reactor design.
-
-**Retained code:** [`modelD`](.vscode/modelD/).
-
-### Stage 5 — Generalized parabolic radial-profile generator
-
-After building the ITER-profile benchmark, the project began moving toward **arbitrary candidate reactor configurations**. The latest `modelD/data/plasmaprofiles.py` contains `generate_parabolic_profiles(...)`, which makes the radial shape adjustable without requiring a new digitized simulation for every optimization candidate.
-
-The implemented finite-edge generalized parabolic profile is:
-
-`f(rho) = f_edge + (1 + alpha) (<f>_V - f_edge) (1 - rho^2)^alpha`
-
-Here `<f>_V` is the prescribed volume average, `f_edge` is the edge value, and `alpha` controls peaking. Within the assumed shell-volume weighting, the construction preserves the specified volume average analytically. It can be applied separately to fuel density, ion temperature, and electron temperature.
-
-**Important limitation:** The analytical profile generator is implemented, but a fully integrated optimization driver and automated generation of complete candidate reactor profiles are **not yet established in this repository**. Different profile shapes are mathematical inputs; the code does not calculate whether a given shape can be maintained by plasma heating, fueling, and transport.
-
-## Model architecture
-
-Current source files are organized by retained model version under `.vscode/`:
-
-```text
-.
-├── .vscode/
-│   ├── modelA/                 # Initial uniform plasma
-│   ├── modelB/                 # Volume-averaged inputs
-│   ├── modelC/                 # Radial fusion-power/pressure integration
-│   └── modelD/                 # Current expanded systems model
-│       ├── data/
-│       │   ├── datamodels.py
-│       │   └── plasmaprofiles.py
-│       ├── physics/
-│       │   ├── confinement.py
-│       │   ├── engineering.py
-│       │   ├── fusionpower.py
-│       │   ├── neutronics.py
-│       │   ├── plasmageometry.py
-│       │   ├── radiation.py
-│       │   └── stability.py
-│       └── tests/
-│           └── itervalidation.py
-├── iter_profiles.csv          # Digitized ITER simulation profiles
-└── main.py                    # Currently empty
-```
-
-The Model D modules are intended to connect in this order:
-
-1. **Input parameters:** geometry, magnetic field/current, D–T and impurity radial densities, temperatures, confinement and engineering assumptions.
-2. **Plasma calculations:** geometry, local fusion power, radial thermal pressure, volume averages, stored energy, alpha/neutron power.
-3. **Operating estimates:** line electron density, confinement time, power loss, radiation, auxiliary heating, stability-screening quantities, and wall loading.
-4. **Plant estimates:** thermal recovery, gross electricity, recirculation, net electricity, and efficiency.
-5. **Future optimizer:** trial parameter vector → generate radial profiles → evaluate model → check constraints → compare feasible objectives.
-
-## Illustrative validation methodology
-
-A published ITER-like reference scenario provides a consistent starting point for testing equations, units, and sensitivity to radial profiles. The retained code references ITER-like geometry (`R = 6.2 m`, `a = 2.0 m`, `kappa = 1.7`), plasma current (`15 MA`), and magnetic field (`5.3 T`). The CSV records digitized plasma profiles from a 2024 ITER integrated-modeling study.
-
-The comparisons from Models A through D isolate successive modeling choices: uniform inputs, volume-averaged inputs, radial integration, and impurities. They are a useful **model-development comparison**, not proof that every code output reproduces a single published operating scenario.
-
-There are additional limitations in the approximations used: normalized toroidal-flux radius is treated as a geometric radial coordinate for integration, plasma cross-sectional geometry is simplified, and thermal pressure excludes a self-consistent treatment of energetic-particle pressure. An approximate `q95` formula and a beta limit are screening tools rather than a comprehensive MHD stability analysis.
-
-## Running the code
-
-The project is written in Python and currently depends on packages including `numpy`, `scipy`, `pandas`, `matplotlib`, and `fusion_neutron_utils` (for Bosch–Hale D–T reactivity). No repository-level dependency lockfile or automated installation instructions are currently committed.
-
-The principal reference-case script is:
-
-```bash
+From the repository root:
 python .vscode/modelD/tests/itervalidation.py
-```
+python .vscode/modelD/tests/profilevalidation.py
+The profile script reads the CSV relative to the working directory and displays plots. The ITER script prints reference outputs and constraint residuals.
 
-**Current execution caveat:** The checked-in Model D test script refers to `plasmaprofiles.profiles`, but the current `plasmaprofiles.py` does not load a `profiles` DataFrame. The CSV is available at repository root. The test script therefore needs a small data-loading update before it can be treated as a reproducible out-of-the-box run. `main.py` is also empty. The dataclass annotations describe radial quantities as floats although many calculations use arrays; these annotations should be clarified during refactoring.
+For optimization, the following example can be used in a local driver in .vscode/modelD/:
+import numpy as np
+from optimization.optimizer import optimize_reactor, create_reactor_parameters
+from optimization.objectives import maximize_net_electric_power_density
+from optimization.constraints import calc_constraint_residuals
+from simulation.simreactor import eval_reactor
 
-## Next phase: Optimization
+result = optimize_reactor(seed=43, objective=maximize_net_electric_power_density)
+parameters = create_reactor_parameters(result.x)
+outputs = eval_reactor(parameters)
+residuals = calc_constraint_residuals(outputs)
 
-The planned study will vary a bounded set of plasma and geometry parameters and compare feasible reactors according to model-predicted output. A practical progression is:
-
-1. Make Model D evaluation independent of hardcoded ITER CSV profiles; use the CSV only for benchmarking.
-2. Convert average density, average ion/electron temperatures, and profile-shape exponents into fully generated radial species profiles, with explicitly documented impurity-ratio assumptions.
-3. Implement a single `evaluate_reactor(configuration)` function that computes and returns all performance metrics and operating margins.
-4. Validate numerical behavior, unit conventions, and reference-case results. Flag nonphysical conditions, especially negative auxiliary-heating demand, before computing net electrical power.
-5. Specify literature-justified parameter bounds and constraints for Greenwald fraction, normalized beta, approximate `q95`, wall loading, aspect ratio, and other applicable limits.
-6. Establish a random-search baseline; then compare with a global optimizer such as SciPy differential evolution, including repeat runs and convergence tests.
-7. Compare possible objectives: maximum net electrical power, maximum fusion-to-net-electric efficiency, and electric output relative to a clearly defined reactor-size proxy.
-8. Consider multi-objective/Pareto analysis only after single-objective runs are repeatable and validated.
-
-**Scientific interpretation:** Optimization may find the best mathematical candidate *within this simplified model*. It does not show that the resulting density/temperature profiles are dynamically attainable, that the magnet/blanket can be engineered, or that tritium self-sufficiency is achieved.
-
-## Key references and physical basis
-
-- **Eriksson et al. (2024)**, *Nuclear Fusion* **64**, 126033. Used for an ITER integrated-modeling reference case and digitized profiles. [Article DOI](https://doi.org/10.1088/1741-4326/ad7b4f) *(verify DOI against the final source citation before publication)*.
-- **ITER / DEMO published parameter tables** — reference dimensions, fields, currents, and operating comparisons; consult the original paper or documentation rather than interpreting every tabulated value as a consistent flat-top simulation input. [2022 reactor concepts article](https://link.springer.com/article/10.1007/s43673-022-00040-9).
-- **Bosch–Hale D–T reactivity parametrization** — used through `fusion_neutron_utils` to calculate temperature-dependent fusion reaction rates.
-- **IPB98(y,2) energy-confinement scaling** — empirical H-mode confinement relation used in the simplified power-loss calculation. Conventions for radiation-adjusted confinement must be stated in any quantitative report.
-- **Greenwald density scaling** — empirical density-limit screening condition.
-- **Approximate geometric `q95` correlation attributed to Sauter et al.** — implemented in `stability.py`; its range and geometry conventions should be checked against the complete published formula before relying on it as a strict feasibility criterion.
-
-## Reproducibility and future documentation
-
-For the final science-fair report, record the version/commit, source and processing method for the digitized ITER CSV, the exact assumptions of each model, fixed engineering constants, all optimization bounds, the full constraint list, the algorithm and random seed, runtime, repeat-run variability, and plots of feasibility and objective convergence.
-
-The original source files remain under `.vscode/modelA`–`.vscode/modelD` to preserve the chronology. A later cleanup may move source code out of `.vscode`, add an explicit environment file, and remove committed `__pycache__` files, without changing the historical model versions.
-
----
-
-*Project status documented through the November 29, 2026 repository commits. This README describes implemented components and the planned optimization separately.*
+print(result.success, result.message)
+print(parameters)
+print(outputs)
+print(residuals)
+print('Feasible:', np.all(residuals >= 0))
+The other two objective functions can be substituted without changing the optimizer. result.success reports optimizer termination status, not constraint feasibility. The checked-in optimizer currently also prints an ITER candidate diagnostic when imported.
+Limitations and future work
+- Empirical confinement and approximate stability correlations are extrapolated beyond a single benchmark. No full equilibrium, MHD, transport or disruption analysis is performed.
+- The normalized toroidal-flux coordinate is approximated as a geometric radial coordinate; finite-edge profiles do not resolve the pedestal. Numerical integration sensitivity should be checked, especially for small exponents.
+- Fixed impurity ratios and charge states do not model ash accumulation, erosion or impurity transport. Fully stripped tungsten is a simplification.
+- Independent ion and electron temperatures are prescribed without separate species energy balances or collisional exchange. Large temperature differences may not be sustainable.
+- Near-ignition gain is extremely sensitive to small errors in power balance. Current-drive demand, magnet power and other plant loads are not explicitly resolved. The fixed plant fraction is not a substitute for these engineering calculations.
+- Neutron wall loading is an average proxy; blanket thickness, shielding, divertor loading, tritium breeding and magnet stress are not modeled.
+- Optimization bounds and engineering constants influence the solutions. Repeat runs do not prove global optimality.
+Planned experiments (not yet implemented)
+1. Approximate Pareto frontier using an epsilon-constraint approach: maximize net electric power density subject to progressively increasing minimum net electric power, retaining the original eight constraints.
+2. Magnetic field sensitivity: vary the upper field bound from 4 to 8 T and examine beta, geometry, performance and limiting constraints.
+3. Normalized-beta limit sensitivity: investigate hypothetical limits from 2 to 4 and their interaction with field limits; these scenarios are not claims of attainable stability.
+4. Investigate conventional versus spherical tokamak regimes only after checking geometry, confinement and stability correlations for low aspect ratios.
+5. Assess numerical resolution, parameter uncertainty, robustness and comparison with a random-search baseline.
+References and reproducibility
+- Eriksson et al. (2024), Nuclear Fusion 64, 126033, Figure 9 — ITER integrated-modeling reference profiles.
+- Published ITER/DEMO parameter comparison (2022) — reference reactor parameters.
+- Bosch–Hale D–T reactivity parametrization, implemented through fusion_neutron_utils.
+- IPB98(y,2) empirical H-mode energy confinement scaling.
+- Greenwald density scaling, Troyon normalized-beta screening and approximate Sauter q95 correlation.
+Complete bibliographic details and the applicability of the empirical correlations should be verified against original publications before the final report. Record code commit, dependency versions, input assumptions, seeds, convergence status, objective values and constraint residuals for each experiment.
