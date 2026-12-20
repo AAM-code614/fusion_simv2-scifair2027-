@@ -12,6 +12,7 @@ from modelD.simulation.simreactor import eval_reactor
 from modelD.optimization.constraints import calc_constraint_residuals
 from modelD.optimization.pareto import pareto_sweep, export_pareto_results
 from modelD.optimization.pareto_analysis import filter_nondominated, plot_pareto_frontier
+from modelD.optimization.scaling_analysis import analyze_power_scaling, plot_power_scaling, analyze_geometry_limited_scaling, calc_theoretical_transition, plot_piecewise_scaling, analyze_piecewise_error
 import numpy as np
 import pandas as pd
 
@@ -224,7 +225,6 @@ df_endpoints = export_pareto_results(
 
 print(df_endpoints.shape)
 
-"""
 
 df_sweep = pd.read_csv("pareto_combined.csv")
 df_warm = pd.read_csv("pareto_warm_start.csv")
@@ -266,3 +266,41 @@ print(frontier[
 ].to_string(index=False))
 
 plot_pareto_frontier(df_final)
+
+
+
+
+df = pd.read_csv("pareto_final_candidates.csv")
+
+best, regression = analyze_power_scaling(df)
+
+df = pd.read_csv("pareto_final_candidates.csv")
+frontier = pd.read_csv("pareto_final_frontier.csv")
+
+best, regression = analyze_power_scaling(df)
+
+C_theoretical = plot_power_scaling(frontier, best)
+
+
+
+frontier = pd.read_csv("pareto_final_frontier.csv")
+
+best_limited, regression_limited = (
+    analyze_geometry_limited_scaling(frontier)
+)
+
+
+
+P_transition, D_transition = calc_theoretical_transition()
+
+print("Transition power (MW):", P_transition / 1e6)
+
+print("Transition density (kW/m³):", D_transition / 1e3)
+
+"""
+
+frontier = pd.read_csv("pareto_final_frontier.csv")
+
+relative_error = analyze_piecewise_error(frontier)
+
+plot_piecewise_scaling(frontier)
