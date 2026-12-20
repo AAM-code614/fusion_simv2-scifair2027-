@@ -9,7 +9,7 @@ MAX_NEUTRON_WALL_LOADING = 2e6  # W/m^2
 MAX_ION_TEMPERATURE = 40.0     # keV
 MAX_ELECTRON_TEMPERATURE = 40.0 # keV
 
-def calc_constraint_residuals(results: ReactorResults):
+def calc_constraint_residuals(results: ReactorResults, min_net_electric_power: float):
 
     return np.array([
         1 - results.greenwald_fraction / MAX_GREENWALD_FRACTION,
@@ -26,5 +26,5 @@ def calc_constraint_residuals(results: ReactorResults):
 
         results.auxiliary_heating_power / 1e6,
 
-        results.net_electric_power / 1e6
+        (results.net_electric_power - min_net_electric_power) / 1e6
     ])
