@@ -14,6 +14,8 @@ from modelD.optimization.pareto import pareto_sweep, export_pareto_results
 from modelD.optimization.pareto_analysis import filter_nondominated, plot_pareto_frontier
 from modelD.optimization.scaling_analysis import analyze_power_scaling, plot_power_scaling, analyze_geometry_limited_scaling, calc_theoretical_transition, plot_piecewise_scaling, analyze_piecewise_error
 from modelD.optimization.constraint_analysis import calc_constraint_utilization, plot_constraint_utilization, summarize_constraint_utilization, plot_constraint_summary, calc_bound_utilization, summarize_bound_utilization, plot_bound_utilization
+from modelD.optimization.bounds import REACTOR_BOUNDS, get_magnetic_field_bounds
+from modelD.optimization.sensitivity import magnetic_field_sweep, export_sensitivity_results
 import numpy as np
 import pandas as pd
 
@@ -327,7 +329,7 @@ summary.to_csv("pareto_constraint_summary.csv")
 plot_constraint_utilization(utilization)
 plot_constraint_summary(summary)
 
-"""
+
 
 frontier = pd.read_csv("pareto_final_frontier.csv")
 
@@ -347,3 +349,39 @@ bound_utilization.to_csv(
 bound_summary.to_csv("pareto_bound_summary.csv")
 
 plot_bound_utilization(bound_utilization)
+
+"""
+
+MAX_FIELD_LEVELS = [4, 5, 6, 7, 8]
+
+for seed in [43, 44]:
+
+    sensitivity_results = magnetic_field_sweep(
+        max_field_levels=MAX_FIELD_LEVELS,
+        seed=seed
+    )
+
+    df = export_sensitivity_results(
+        sensitivity_results,
+        f"magnetic_field_sensitivity_seed{seed}.csv"
+    )
+
+    print(df.shape)
+
+df_combined = pd.concat(
+    [
+        pd.read_csv(
+            f"magnetic_field_sensitivity_seed{seed}.csv"
+        )
+        for seed in [42, 43, 44]
+    ],
+    ignore_index=True
+)
+
+df_combined.to_csv(
+    "magnetic_field_sensitivity_combined.csv",
+    index=False
+)
+
+print(df_combined.shape)
+

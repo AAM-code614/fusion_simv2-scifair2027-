@@ -36,8 +36,10 @@ def objective_function(x, objective):
 
     return objective(results)
 
-def optimize_reactor(seed, objective = maximize_net_electric_power, min_net_electric_power = 0.0, x0 = None):
+def optimize_reactor(seed, objective = maximize_net_electric_power, min_net_electric_power = 0.0, x0 = None, bounds = None):
 
+    if bounds is None:
+        bounds = REACTOR_BOUNDS
 
     reactor_constraints = NonlinearConstraint(
         lambda x: constraint_function(
@@ -50,7 +52,7 @@ def optimize_reactor(seed, objective = maximize_net_electric_power, min_net_elec
 
     result = differential_evolution(
         objective_function,
-        bounds=REACTOR_BOUNDS,
+        bounds=bounds,
         args=(objective,),
         constraints=(reactor_constraints,),
         maxiter=1000,
