@@ -36,7 +36,7 @@ def objective_function(x, objective):
 
     return objective(results)
 
-def optimize_reactor(seed, objective = maximize_net_electric_power, min_net_electric_power = 0.0):
+def optimize_reactor(seed, objective = maximize_net_electric_power, min_net_electric_power = 0.0, x0 = None):
 
 
     reactor_constraints = NonlinearConstraint(
@@ -58,7 +58,8 @@ def optimize_reactor(seed, objective = maximize_net_electric_power, min_net_elec
         tol=0.01,
         seed=seed,
         polish=False,
-        disp=True
+        disp=True,
+        x0=x0
     )
 
     return result

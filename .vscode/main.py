@@ -35,7 +35,7 @@ print("Best Results:", best_results)
 print("Constraint Residuals:", residuals)
 print("Feasible:", np.all(residuals >= 0))
 
-"""
+
 MIN_POWER_LEVELS_MW = np.arange(200, 1801, 200)
 
 for seed in [42, 43, 44]:
@@ -68,3 +68,201 @@ print(df_combined.shape)
 frontier = filter_nondominated(df_combined)
 
 plot_pareto_frontier(df_combined)
+
+
+
+
+x0 = np.array([
+    9.9773214,      # Major radius (m)
+    2.6580351,      # Aspect ratio
+    1.9996099,      # Elongation
+    0.4418682,      # Triangularity
+    7.0491025,      # Magnetic field (T)
+    24.9336092,     # Plasma current (MA)
+    5.09691411,     # Average fuel density (10^19 m^-3)
+    24.9430604,     # Average ion temperature (keV)
+    15.3625031,     # Average electron temperature (keV)
+    0.16227419,     # Density exponent
+    0.54530132,     # Ion temperature exponent
+    0.51103035      # Electron temperature exponent
+])
+
+min_power = 1800e6
+
+initial_parameters = create_reactor_parameters(x0)
+initial_results = eval_reactor(initial_parameters)
+
+initial_residuals = calc_constraint_residuals(
+    initial_results,
+    min_power
+)
+
+print("Initial net power (MW):",
+      initial_results.net_electric_power / 1e6)
+
+print("Initial power density (kW/m³):",
+      initial_results.net_electric_power_density / 1e3)
+
+print("Initial constraint residuals:", initial_residuals)
+print("Initial feasibility:", np.all(initial_residuals >= 0))
+
+result = optimize_reactor(
+    seed=42,
+    objective=maximize_net_electric_power_density,
+    min_net_electric_power=min_power,
+    x0=x0
+)
+
+best_parameters = create_reactor_parameters(result.x)
+best_results = eval_reactor(best_parameters)
+
+residuals = calc_constraint_residuals(
+    best_results,
+    min_power
+)
+
+print("Optimization successful:", result.success)
+print("Message:", result.message)
+print("Generations:", result.nit)
+print("Objective evaluations:", result.nfev)
+
+print("Best Parameters:", best_parameters)
+print("Best Results:", best_results)
+print("Constraint Residuals:", residuals)
+print("Feasible:", np.all(residuals >= 0))
+
+warm_start_results = [
+    {
+        "min_power_mw": 1800,
+        "seed": 42,
+        "parameters": best_parameters,
+        "results": best_results,
+        "constraint_residuals": residuals,
+        "feasible": bool(np.all(residuals >= 0)),
+        "success": result.success,
+        "message": result.message,
+        "generations": result.nit,
+        "objective_evaluations": result.nfev
+    }
+]
+
+df_warm = export_pareto_results(
+    warm_start_results,
+    "pareto_warm_start.csv"
+)
+
+print(df_warm.shape)
+
+
+
+
+x_max_power = np.array([
+    9.9773214,
+    2.6580351,
+    1.9996099,
+    0.4418682,
+    7.0491025,
+    24.9336092,
+    5.09691411,
+    24.9430604,
+    15.3625031,
+    0.16227419,
+    0.54530132,
+    0.51103035
+])
+
+x_max_density = np.array([
+    4.0103926,
+    3.9229873,
+    1.7563006,
+    0.4337439,
+    7.8249837,
+    8.2090919,
+    15.649107,
+    10.6110132,
+    5.2559623,
+    0.87269463,
+    1.92356812,
+    1.47207098
+])
+
+
+endpoint_results = []
+
+for x, objective_name, nfev in [
+    (x_max_power, "Maximum net power", 11465),
+    (x_max_density, "Maximum power density", 10191)
+]:
+    parameters = create_reactor_parameters(x)
+    results = eval_reactor(parameters)
+    residuals = calc_constraint_residuals(results, 0.0)
+
+    endpoint_results.append({
+        "min_power_mw": 0,
+        "seed": 43,
+        "parameters": parameters,
+        "results": results,
+        "constraint_residuals": residuals,
+        "feasible": bool(np.all(residuals >= 0)),
+        "success": False,
+        "message": objective_name,
+        "generations": 500,
+        "objective_evaluations": nfev
+    })
+
+    print(objective_name)
+    print("Net power (MW):",
+          results.net_electric_power / 1e6)
+    print("Power density (kW/m³):",
+          results.net_electric_power_density / 1e3)
+    print("Feasible:", np.all(residuals >= 0))
+
+df_endpoints = export_pareto_results(
+    endpoint_results,
+    "pareto_endpoints.csv"
+)
+
+print(df_endpoints.shape)
+
+"""
+
+df_sweep = pd.read_csv("pareto_combined.csv")
+df_warm = pd.read_csv("pareto_warm_start.csv")
+df_endpoints = pd.read_csv("pareto_endpoints.csv")
+
+# Identify the origin of each candidate
+df_sweep["source"] = "Randomized sweep"
+df_warm["source"] = "Warm start"
+df_endpoints["source"] = "Single objective"
+
+df_final = pd.concat(
+    [df_sweep, df_warm, df_endpoints],
+    ignore_index=True
+)
+
+df_final.to_csv("pareto_final_candidates.csv", index=False)
+
+print("Combined dataset:", df_final.shape)
+print("Feasible candidates:", df_final["feasible"].sum())
+print("Infeasible candidates:", (~df_final["feasible"]).sum())
+
+frontier = filter_nondominated(df_final)
+
+frontier.to_csv(
+    "pareto_final_frontier.csv",
+    index=False
+)
+
+print("Non-dominated candidates:", len(frontier))
+
+print(frontier[
+    [
+        "source",
+        "seed",
+        "min_power_mw",
+        "net_electric_power",
+        "net_electric_power_density"
+    ]
+].to_string(index=False))
+
+plot_pareto_frontier(df_final)
