@@ -13,7 +13,7 @@ from modelD.optimization.constraints import calc_constraint_residuals
 from modelD.optimization.pareto import pareto_sweep, export_pareto_results
 from modelD.optimization.pareto_analysis import filter_nondominated, plot_pareto_frontier
 from modelD.optimization.scaling_analysis import analyze_power_scaling, plot_power_scaling, analyze_geometry_limited_scaling, calc_theoretical_transition, plot_piecewise_scaling, analyze_piecewise_error
-from modelD.optimization.constraint_analysis import calc_constraint_utilization, plot_constraint_utilization, summarize_constraint_utilization, plot_constraint_summary
+from modelD.optimization.constraint_analysis import calc_constraint_utilization, plot_constraint_utilization, summarize_constraint_utilization, plot_constraint_summary, calc_bound_utilization, summarize_bound_utilization, plot_bound_utilization
 import numpy as np
 import pandas as pd
 
@@ -306,7 +306,7 @@ relative_error = analyze_piecewise_error(frontier)
 
 plot_piecewise_scaling(frontier)
 
-"""
+
 
 
 frontier = pd.read_csv("pareto_final_frontier.csv")
@@ -326,3 +326,24 @@ summary.to_csv("pareto_constraint_summary.csv")
 
 plot_constraint_utilization(utilization)
 plot_constraint_summary(summary)
+
+"""
+
+frontier = pd.read_csv("pareto_final_frontier.csv")
+
+bound_utilization = calc_bound_utilization(frontier)
+
+bound_summary = summarize_bound_utilization(
+    bound_utilization
+)
+
+print(bound_summary.round(3).to_string())
+
+bound_utilization.to_csv(
+    "pareto_bound_utilization.csv",
+    index=False
+)
+
+bound_summary.to_csv("pareto_bound_summary.csv")
+
+plot_bound_utilization(bound_utilization)
